@@ -1,5 +1,4 @@
 .git
 .gitignore
 Jenkinsfile
-Dockerfile
 node_modules
