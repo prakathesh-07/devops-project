@@ -1,19 +1,44 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKER_IMAGE = "mip5121/team-site"
+        DOCKER_TAG = "${env.BUILD_NUMBER}"
+    }
+
     stages {
 
-        stage('Build Docker') {
+        stage('Build Docker Image') {
             steps {
-                bat 'docker build -t team-site .'
+                bat "docker build -t %DOCKER_IMAGE%:%DOCKER_TAG% ."
             }
         }
 
-        stage('Push Image') {
+        stage('Login to Docker Hub') {
             steps {
-                bat 'docker tag team-site mip5121/team-site:v1'
-                bat 'docker push mip5121/team-site:v1'
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    bat "echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin"
+                }
             }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                bat "docker push %DOCKER_IMAGE%:%DOCKER_TAG%"
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Docker Image Successfully Pushed!"
+        }
+        failure {
+            echo "Build Failed."
         }
     }
 }
